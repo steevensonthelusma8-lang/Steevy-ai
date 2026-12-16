@@ -146,8 +146,95 @@ async function sendMessage(){
 }
 
 document.getElementById('question').addEventListener('keydown',function(e){
- if(e.key==='Enter')sendMessage();
-});
+ if(e.key==='Enter')
+function saveHistory(role, content) {
+  const history = JSON.parse(
+    localStorage.getItem('steevy_history') || '[]'
+  );
+
+  history.push({
+    role,
+    content,
+    date: new Date().toISOString()
+  });
+
+  localStorage.setItem(
+    'steevy_history',
+    JSON.stringify(history)
+  );
+}
+
+function loadHistory() {
+  const history = JSON.parse(
+    localStorage.getItem('steevy_history') || '[]'
+  );
+
+  const messages = document.getElementById('messages');
+
+  history.forEach(item => {
+    const div = document.createElement('div');
+    div.className = 'message';
+    div.textContent = item.role + ' : ' + item.content;
+    messages.appendChild(div);
+  });
+}
+
+async function sendMessage() {
+  const input = document.getElementById('question');
+  const button = document.getElementById('send');
+  const value = input.value.trim();
+
+  if (!value) return;
+
+  const messages = document.getElementById('messages');
+
+  function add(text) {
+    const div = document.createElement('div');
+    div.className = 'message';
+    div.textContent = text;
+    messages.appendChild(div);
+  }
+
+  add('Vous : ' + value);
+  saveHistory('Vous', value);
+
+  input.value = '';
+  button.disabled = true;
+  button.textContent = 'Réflexion...';
+
+  try {
+    const response = await fetch('/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: value })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || 'Erreur du serveur');
+    }
+
+    add('STEEVY IA : ' + data.answer);
+    saveHistory('STEEVY IA', data.answer);
+
+  } catch (error) {
+    add('Erreur : ' + error.message);
+  }
+
+  button.disabled = false;
+  button.textContent = 'Envoyer';
+}
+
+loadHistory();
+
+document.getElementById('question').addEventListener(
+  'keydown',
+  function(e) {
+    if (e.key === 'Enter') sendMessage();
+  }
+);
+
 </script>
 </body>
 </html>`;
