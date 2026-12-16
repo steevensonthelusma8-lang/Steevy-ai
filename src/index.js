@@ -29,7 +29,7 @@ export default {
             messages: [
               {
                 role: "system",
-                content: "Tu es STEEVY IA, un assistant intelligent, professionnel et serviable. Tu réponds en français par défaut."
+                content: "Tu es STEEVY IA, un assistant intelligent, professionnel et serviable. Tu réponds en français par défaut. Tu peux également communiquer en créole haïtien, en anglais et dans d'autres langues. Donne des réponses claires, utiles et bien structurées."
               },
               {
                 role: "user",
@@ -48,13 +48,10 @@ export default {
           "";
 
         if (!answer) {
-          throw new Error("Le modèle n'a retourné aucun texte.");
+          throw new Error("Le modèle n'a retourné aucune réponse.");
         }
 
-        return Response.json(
-          { answer },
-          { headers: cors }
-        );
+        return Response.json({ answer }, { headers: cors });
 
       } catch (error) {
         return Response.json(
@@ -69,176 +66,356 @@ export default {
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0d111c">
 <title>STEEVY IA</title>
+
 <style>
-*{box-sizing:border-box}
-body{margin:0;background:#0d111c;color:#f5f5f7;font-family:Arial,sans-serif}
-header{padding:22px;border-bottom:1px solid #292e40;display:flex;align-items:center;gap:12px}
-.logo{background:#b99a55;color:#101522;padding:10px;border-radius:12px;font-weight:bold}
-h1{font-size:21px;margin:0}
-main{max-width:750px;margin:55px auto;padding:20px;text-align:center}
-h2{font-size:32px}
-p{color:#aeb4c5;line-height:1.6}
-.chat{margin-top:35px;display:flex;gap:10px}
-input{flex:1;min-width:0;padding:16px;border-radius:12px;border:1px solid #343b50;background:#171d2c;color:white;font-size:16px}
-button{padding:15px 20px;border:0;border-radius:12px;background:#b99a55;color:#111827;font-weight:bold}
-button:disabled{opacity:.5}
-#messages{margin-top:25px;text-align:left}
-.message{padding:14px;margin:12px 0;background:#171d2c;border-radius:12px;overflow-wrap:anywhere;white-space:pre-wrap}
-footer{margin-top:65px;color:#70788c;font-size:12px}
-@media(max-width:480px){.chat{flex-direction:column}button{width:100%}}
-</style>
-</head>
-<body>
-<header><div class="logo">S</div><h1>STEEVY IA</h1></header>
-<main>
-<h2>Bienvenue sur STEEVY IA</h2>
-<p>Votre assistant intelligent pour apprendre, créer, écrire et développer vos idées.</p>
-<button onclick="newConversation()">＋ Nouvelle conversation</button></div>
-<div class="chat">
-<input id="question" placeholder="Posez votre question...">
-<button id="send" onclick="sendMessage()">Envoyer</button>
-</div>
-<footer>STEEVY IA · Votre intelligence, sans limites.</footer>
-</main>
-<script>
-async function sendMessage(){
- const input=document.getElementById('question');
- const button=document.getElementById('send');
- const value=input.value.trim();
- if(!value)return;
+* {
+  box-sizing: border-box;
+}
 
- const messages=document.getElementById('messages');
+body {
+  margin: 0;
+  background: #0d111c;
+  color: #f5f5f7;
+  font-family: Arial, sans-serif;
+}
 
- function add(text){
-  const item=document.createElement('div');
-  item.className='message';
-  item.textContent=text;
-  messages.appendChild(item);
- }
+header {
+  padding: 18px;
+  border-bottom: 1px solid #292e40;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
 
- add('Vous : '+value);
- input.value='';
- button.disabled=true;
- button.textContent='Réflexion...';
+.logo {
+  background: #b99a55;
+  color: #101522;
+  padding: 11px;
+  border-radius: 12px;
+  font-weight: bold;
+}
 
- try{
-  const response=await fetch('/',{
-   method:'POST',
-   headers:{'Content-Type':'application/json'},
-   body:JSON.stringify({message:value})
-  });
+header h1 {
+  font-size: 21px;
+  margin: 0;
+}
 
-  const data=await response.json();
+.layout {
+  display: flex;
+  max-width: 1100px;
+  margin: 25px auto;
+  padding: 0 15px;
+  gap: 20px;
+  min-height: 75vh;
+}
 
-  if(!response.ok){
-   throw new Error(data.error || 'Erreur du serveur');
+.sidebar {
+  width: 250px;
+  flex-shrink: 0;
+  background: #141a28;
+  border: 1px solid #292e40;
+  border-radius: 15px;
+  padding: 15px;
+}
+
+button {
+  cursor: pointer;
+  border: 0;
+  border-radius: 10px;
+  padding: 13px;
+  background: #b99a55;
+  color: #101522;
+  font-weight: bold;
+}
+
+button:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+.new-chat {
+  width: 100%;
+  margin-bottom: 18px;
+}
+
+.sidebar h3 {
+  font-size: 13px;
+  color: #aeb4c5;
+}
+
+#conversationList {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.conversation-item {
+  width: 100%;
+  text-align: left;
+  background: #20283a;
+  color: #f5f5f7;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: normal;
+}
+
+.conversation-item.active {
+  border: 1px solid #b99a55;
+}
+
+.chat-area {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  background: #111827;
+  border: 1px solid #292e40;
+  border-radius: 15px;
+  padding: 20px;
+}
+
+.welcome {
+  text-align: center;
+  padding: 20px 10px;
+}
+
+.welcome h2 {
+  font-size: 27px;
+}
+
+.welcome p {
+  color: #aeb4c5;
+  line-height: 1.6;
+}
+
+#messages {
+  flex: 1;
+  min-height: 220px;
+  text-align: left;
+  overflow-y: auto;
+  padding: 5px;
+}
+
+.message {
+  padding: 14px;
+  margin: 12px 0;
+  background: #20283a;
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  line-height: 1.6;
+}
+
+.message.user {
+  border-left: 3px solid #b99a55;
+}
+
+.message.ai {
+  border-left: 3px solid #7186b8;
+}
+
+.message.error {
+  border-left: 3px solid #d66b6b;
+}
+
+.chat-form {
+  display: flex;
+  gap: 10px;
+  margin-top: 15px;
+}
+
+#question {
+  flex: 1;
+  min-width: 0;
+  padding: 15px;
+  border-radius: 12px;
+  border: 1px solid #343b50;
+  background: #171d2c;
+  color: white;
+  font-size: 16px;
+}
+
+footer {
+  text-align: center;
+  color: #70788c;
+  font-size: 12px;
+  padding: 20px;
+}
+
+@media(max-width:650px) {
+  .layout {
+    flex-direction: column;
+    margin: 12px auto;
   }
 
-  add('STEEVY IA : '+data.answer);
+  .sidebar {
+    width: 100%;
+  }
 
- }catch(error){
-  add('STEEVY IA : '+error.message);
- }
+  #conversationList {
+    max-height: 130px;
+    overflow-y: auto;
+  }
 
- button.disabled=false;
- button.textContent='Envoyer';
+  .chat-area {
+    min-height: 65vh;
+    padding: 12px;
+  }
+
+  .chat-form {
+    flex-direction: column;
+  }
+
+  .chat-form button {
+    width: 100%;
+  }
 }
+</style>
+</head>
 
-document.getElementById('question').addEventListener('keydown',function(e){
- if(e.key==='Enter')
+<body>
+
+<header>
+  <div class="logo">S</div>
+  <h1>STEEVY IA</h1>
+</header>
+
+<div class="layout">
+
+  <aside class="sidebar">
+    <button class="new-chat" type="button"
+      onclick="newConversation()">
+      ＋ Nouvelle conversation
+    </button>
+
+    <h3>MES CONVERSATIONS</h3>
+    <div id="conversationList"></div>
+  </aside>
+
+  <main class="chat-area">
+
+    <div class="welcome">
+      <h2>Bienvenue sur STEEVY IA</h2>
+      <p>Votre assistant intelligent pour apprendre,
+      créer, écrire et développer vos idées.</p>
+    </div>
+
+    <div id="messages"></div>
+
+    <div class="chat-form">
+      <input
+        id="question"
+        type="text"
+        placeholder="Posez votre question..."
+        autocomplete="off"
+      >
+
+      <button id="send" type="button"
+        onclick="sendMessage()">
+        Envoyer
+      </button>
+    </div>
+
+  </main>
+</div>
+
+<footer>
+  STEEVY IA · Votre intelligence, sans limites.
+</footer>
+
+<script>
+const STORAGE_KEY = "steevy_conversations";
+const ACTIVE_KEY = "steevy_active_conversation";
 
 function getConversations() {
-  return JSON.parse(
-    localStorage.getItem('steevy_conversations') || '[]'
-  );
+  try {
+    return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+  } catch {
+    return [];
+  }
 }
 
-function saveConversations(conversations) {
-  localStorage.setItem(
-    'steevy_conversations',
-    JSON.stringify(conversations)
-  );
+function saveConversations(list) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
 }
 
 function getActiveConversation() {
-  const conversations = getConversations();
-  const activeId = localStorage.getItem('steevy_active_conversation');
-
-  return conversations.find(c => c.id === activeId);
+  const list = getConversations();
+  const id = localStorage.getItem(ACTIVE_KEY);
+  return list.find(c => c.id === id);
 }
 
 function createConversation() {
+  const list = getConversations();
+
   const conversation = {
-    id: Date.now().toString(),
-    title: 'Nouvelle conversation',
+    id: Date.now().toString() + Math.random().toString(36).slice(2),
+    title: "Nouvelle conversation",
     messages: [],
     date: new Date().toISOString()
   };
 
-  const conversations = getConversations();
-  conversations.push(conversation);
-  saveConversations(conversations);
-
-  localStorage.setItem(
-    'steevy_active_conversation',
-    conversation.id
-  );
+  list.unshift(conversation);
+  saveConversations(list);
+  localStorage.setItem(ACTIVE_KEY, conversation.id);
 
   return conversation;
 }
 
 function prepareHistory() {
-  let conversations = getConversations();
+  let list = getConversations();
 
-  // Conserver l'ancien historique
-  if (
-    conversations.length === 0 &&
-    localStorage.getItem('steevy_history')
-  ) {
-    const oldHistory = JSON.parse(
-      localStorage.getItem('steevy_history') || '[]'
-    );
+  if (list.length === 0) {
+    try {
+      const old = JSON.parse(
+        localStorage.getItem("steevy_history") || "[]"
+      );
 
-    if (oldHistory.length > 0) {
-      conversations.push({
-        id: Date.now().toString(),
-        title: 'Ancienne conversation',
-        messages: oldHistory,
-        date: new Date().toISOString()
-      });
-    }
+      if (old.length > 0) {
+        list.push({
+          id: Date.now().toString(),
+          title: "Ancienne conversation",
+          messages: old,
+          date: new Date().toISOString()
+        });
 
-    saveConversations(conversations);
+        saveConversations(list);
+      }
+    } catch {}
   }
 
-  let active = getActiveConversation();
+  const active = getActiveConversation();
 
   if (!active) {
-    active = conversations[0] || createConversation();
-
-    localStorage.setItem(
-      'steevy_active_conversation',
-      active.id
-    );
+    if (list.length === 0) {
+      createConversation();
+    } else {
+      localStorage.setItem(ACTIVE_KEY, list[0].id);
+    }
   }
 }
 
 function displayMessage(role, content) {
-  const messages = document.getElementById('messages');
-  const div = document.createElement('div');
+  const area = document.getElementById("messages");
+  const div = document.createElement("div");
 
-  div.className = 'message';
-  div.textContent = role + ' : ' + content;
+  div.className = "message";
 
-  messages.appendChild(div);
+  if (role === "Vous") div.classList.add("user");
+  if (role === "STEEVY IA") div.classList.add("ai");
+  if (role === "Erreur") div.classList.add("error");
+
+  div.textContent = role + " : " + content;
+  area.appendChild(div);
 }
 
 function saveMessage(role, content) {
-  const conversations = getConversations();
-  const activeId = localStorage.getItem('steevy_active_conversation');
+  const list = getConversations();
+  const conversation = getActiveConversation();
 
-  const conversation = conversations.find(c => c.id === activeId);
   if (!conversation) return;
 
   conversation.messages.push({
@@ -247,18 +424,50 @@ function saveMessage(role, content) {
     date: new Date().toISOString()
   });
 
-  if (role === 'Vous' && conversation.title === 'Nouvelle conversation') {
+  if (
+    role === "Vous" &&
+    conversation.title === "Nouvelle conversation"
+  ) {
     conversation.title = content.slice(0, 35);
   }
 
-  saveConversations(conversations);
+  saveConversations(list);
+  renderConversationList();
+}
+
+function renderConversationList() {
+  const area = document.getElementById("conversationList");
+  const list = getConversations();
+  const activeId = localStorage.getItem(ACTIVE_KEY);
+
+  area.innerHTML = "";
+
+  list.forEach(conversation => {
+    const button = document.createElement("button");
+
+    button.type = "button";
+    button.className = "conversation-item";
+
+    if (conversation.id === activeId) {
+      button.classList.add("active");
+    }
+
+    button.textContent = conversation.title;
+
+    button.onclick = () => {
+      localStorage.setItem(ACTIVE_KEY, conversation.id);
+      loadHistory();
+    };
+
+    area.appendChild(button);
+  });
 }
 
 function loadHistory() {
   prepareHistory();
 
-  const messages = document.getElementById('messages');
-  messages.innerHTML = '';
+  const area = document.getElementById("messages");
+  area.innerHTML = "";
 
   const conversation = getActiveConversation();
 
@@ -267,158 +476,85 @@ function loadHistory() {
       displayMessage(item.role, item.content);
     });
   }
+
+  renderConversationList();
 }
 
 function newConversation() {
   createConversation();
-
-  document.getElementById('messages').innerHTML = '';
-  document.getElementById('question').focus();
+  loadHistory();
+  document.getElementById("question").focus();
 }
 
 async function sendMessage() {
-  const input = document.getElementById('question');
-  const button = document.getElementById('send');
+  const input = document.getElementById("question");
+  const button = document.getElementById("send");
   const value = input.value.trim();
 
-  if (!value) return;
+  if (!value || button.disabled) return;
 
-  displayMessage('Vous', value);
-  saveMessage('Vous', value);
+  displayMessage("Vous", value);
+  saveMessage("Vous", value);
 
-  input.value = '';
+  input.value = "";
   button.disabled = true;
-  button.textContent = 'Réflexion...';
+  button.textContent = "Réflexion...";
 
   try {
-    const response = await fetch('/', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message: value })
+    const response = await fetch("/", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        message: value
+      })
     });
 
     const data = await response.json();
 
     if (!response.ok) {
-      throw new Error(data.error || 'Erreur du serveur');
+      throw new Error(data.error || "Erreur du serveur");
     }
 
-    displayMessage('STEEVY IA', data.answer);
-    saveMessage('STEEVY IA', data.answer);
+    if (!data.answer) {
+      throw new Error("Réponse vide du serveur.");
+    }
+
+    displayMessage("STEEVY IA", data.answer);
+    saveMessage("STEEVY IA", data.answer);
 
   } catch (error) {
-    displayMessage('Erreur', error.message);
+    displayMessage("Erreur", error.message);
   } finally {
     button.disabled = false;
-    button.textContent = 'Envoyer';
+    button.textContent = "Envoyer";
+    input.focus();
   }
 }
 
-loadHistory();
-
-document.getElementById('question').addEventListener(
-  'keydown',
-  function(e) {
-    if (e.key === 'Enter') sendMessage();
-  }
-);
-
-  const history = JSON.parse(
-    localStorage.getItem('steevy_history') || '[]'
-  );
-
-  history.push({
-    role,
-    content,
-    date: new Date().toISOString()
-  });
-
-  localStorage.setItem(
-    'steevy_history',
-    JSON.stringify(history)
-  );
-}
-
-function loadHistory() {
-  const history = JSON.parse(
-    localStorage.getItem('steevy_history') || '[]'
-  );
-
-  const messages = document.getElementById('messages');
-
-  history.forEach(item => {
-    const div = document.createElement('div');
-    div.className = 'message';
-    div.textContent = item.role + ' : ' + item.content;
-    messages.appendChild(div);
-  });
-}
-
-async function sendMessage() {
-  const input = document.getElementById('question');
-  const button = document.getElementById('send');
-  const value = input.value.trim();
-
-  if (!value) return;
-
-  const messages = document.getElementById('messages');
-
-  function add(text) {
-    const div = document.createElement('div');
-    div.className = 'message';
-    div.textContent = text;
-    messages.appendChild(div);
-  }
-
-  add('Vous : ' + value);
-  saveHistory('Vous', value);
-
-  input.value = '';
-  button.disabled = true;
-  button.textContent = 'Réflexion...';
-
-  try {
-    const response = await fetch('/', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message: value })
-    });
-
-    const data = await response.json();
-
-    if (!response.ok) {
-      throw new Error(data.error || 'Erreur du serveur');
+document.getElementById("question").addEventListener(
+  "keydown",
+  function(event) {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      sendMessage();
     }
-
-    add('STEEVY IA : ' + data.answer);
-    saveHistory('STEEVY IA', data.answer);
-
-  } catch (error) {
-    add('Erreur : ' + error.message);
-  }
-
-  button.disabled = false;
-  button.textContent = 'Envoyer';
-}
-
-loadHistory();
-
-document.getElementById('question').addEventListener(
-  'keydown',
-  function(e) {
-    if (e.key === 'Enter') sendMessage();
   }
 );
 
+loadHistory();
 </script>
+
 </body>
 </html>`;
 
     return new Response(html, {
       headers: {
-        "Content-Type": "text/html;charset=UTF-8"
+        "Content-Type": "text/html;charset=UTF-8",
+        "Cache-Control": "no-store"
       }
     });
   }
 };
-  
+      
