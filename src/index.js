@@ -3,8 +3,8 @@ export default {
   async fetch(request, env) {
     const cors = {
       "Access-Control-Allow-Origin": "*",
-      "Access-Control-Allow-Methods": "POST, OPTIONS",
-      "Access-Control-Allow-Headers": "Content-Type"
+      "Access-Control-Allow-Headers": "Content-Type",
+      "Access-Control-Allow-Methods": "POST, OPTIONS"
     };
 
     if (request.method === "OPTIONS") {
@@ -13,11 +13,12 @@ export default {
 
     if (request.method === "POST") {
       try {
-        const { message } = await request.json();
+        const body = await request.json();
+        const message = body.message;
 
         if (!message || typeof message !== "string") {
           return Response.json(
-            { error: "Écris une question." },
+            { error: "Veuillez écrire une question." },
             { status: 400, headers: cors }
           );
         }
@@ -28,20 +29,36 @@ export default {
             messages: [
               {
                 role: "system",
-                content: "Tu es STEEVY IA, un assistant intelligent, professionnel, poli et utile. Tu réponds en français par défaut, sauf si l'utilisateur choisit une autre langue."
+                content: "Tu es STEEVY IA, un assistant intelligent, professionnel et serviable. Tu réponds en français par défaut."
               },
-              { role: "user", content: message }
-            ]
+              {
+                role: "user",
+                content: message
+              }
+            ],
+            chat_template_kwargs: {
+              enable_thinking: false
+            }
           }
         );
 
-        return Response.json({
-          answer: result.response
-        }, { headers: cors });
+        const answer =
+          result?.choices?.[0]?.message?.content ??
+          result?.response ??
+          "";
+
+        if (!answer) {
+          throw new Error("Le modèle n'a retourné aucun texte.");
+        }
+
+        return Response.json(
+          { answer },
+          { headers: cors }
+        );
 
       } catch (error) {
         return Response.json(
-          { error: "Impossible de générer une réponse. Réessaie." },
+          { error: "Erreur IA : " + error.message },
           { status: 500, headers: cors }
         );
       }
@@ -90,45 +107,56 @@ async function sendMessage(){
  const button=document.getElementById('send');
  const value=input.value.trim();
  if(!value)return;
+
  const messages=document.getElementById('messages');
- const add=(text)=>{
+
+ function add(text){
   const item=document.createElement('div');
   item.className='message';
   item.textContent=text;
   messages.appendChild(item);
- };
+ }
+
  add('Vous : '+value);
  input.value='';
  button.disabled=true;
  button.textContent='Réflexion...';
+
  try{
   const response=await fetch('/',{
    method:'POST',
    headers:{'Content-Type':'application/json'},
    body:JSON.stringify({message:value})
   });
+
   const data=await response.json();
-  add('STEEVY IA : '+(data.answer||data.error||'Aucune réponse.'));
+
+  if(!response.ok){
+   throw new Error(data.error || 'Erreur du serveur');
+  }
+
+  add('STEEVY IA : '+data.answer);
+
  }catch(error){
-  add('STEEVY IA : Une erreur de connexion est survenue.');
+  add('STEEVY IA : '+error.message);
  }
+
  button.disabled=false;
  button.textContent='Envoyer';
 }
-document.getElementById('question').addEventListener('keydown',e=>{
+
+document.getElementById('question').addEventListener('keydown',function(e){
  if(e.key==='Enter')sendMessage();
 });
 </script>
 </body>
 </html>`;
 
-    const answer =
-  result?.response ??
-  result?.choices?.[0]?.message?.content ??
-  result?.message?.content ??
-  result?.output ??
-  "";
-
-return Response.json({
-  answer: answer
-}, { headers: cors });
+    return new Response(html, {
+      headers: {
+        "Content-Type": "text/html;charset=UTF-8"
+      }
+    });
+  }
+};
+  
