@@ -94,7 +94,7 @@ footer{margin-top:65px;color:#70788c;font-size:12px}
 <main>
 <h2>Bienvenue sur STEEVY IA</h2>
 <p>Votre assistant intelligent pour apprendre, créer, écrire et développer vos idées.</p>
-<div id="messages"></div>
+<button onclick="newConversation()">＋ Nouvelle conversation</button></div>
 <div class="chat">
 <input id="question" placeholder="Posez votre question...">
 <button id="send" onclick="sendMessage()">Envoyer</button>
