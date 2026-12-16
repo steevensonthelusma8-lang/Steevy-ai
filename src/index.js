@@ -412,7 +412,36 @@ function displayMessage(role, content) {
   area.appendChild(div);
 }
 
+
 function saveMessage(role, content) {
+  const list = getConversations();
+  const activeId = localStorage.getItem(ACTIVE_KEY);
+
+  const conversation = list.find(c => c.id === activeId);
+
+  if (!conversation) return;
+
+  if (!Array.isArray(conversation.messages)) {
+    conversation.messages = [];
+  }
+
+  conversation.messages.push({
+    role,
+    content,
+    date: new Date().toISOString()
+  });
+
+  if (
+    role === "Vous" &&
+    conversation.title === "Nouvelle conversation"
+  ) {
+    conversation.title = content.slice(0, 35);
+  }
+
+  saveConversations(list);
+  renderConversationList();
+}
+{
   const list = getConversations();
   const conversation = getActiveConversation();
 
