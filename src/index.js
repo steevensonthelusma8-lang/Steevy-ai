@@ -147,7 +147,182 @@ async function sendMessage(){
 
 document.getElementById('question').addEventListener('keydown',function(e){
  if(e.key==='Enter')
-function saveHistory(role, content) {
+
+function getConversations() {
+  return JSON.parse(
+    localStorage.getItem('steevy_conversations') || '[]'
+  );
+}
+
+function saveConversations(conversations) {
+  localStorage.setItem(
+    'steevy_conversations',
+    JSON.stringify(conversations)
+  );
+}
+
+function getActiveConversation() {
+  const conversations = getConversations();
+  const activeId = localStorage.getItem('steevy_active_conversation');
+
+  return conversations.find(c => c.id === activeId);
+}
+
+function createConversation() {
+  const conversation = {
+    id: Date.now().toString(),
+    title: 'Nouvelle conversation',
+    messages: [],
+    date: new Date().toISOString()
+  };
+
+  const conversations = getConversations();
+  conversations.push(conversation);
+  saveConversations(conversations);
+
+  localStorage.setItem(
+    'steevy_active_conversation',
+    conversation.id
+  );
+
+  return conversation;
+}
+
+function prepareHistory() {
+  let conversations = getConversations();
+
+  // Conserver l'ancien historique
+  if (
+    conversations.length === 0 &&
+    localStorage.getItem('steevy_history')
+  ) {
+    const oldHistory = JSON.parse(
+      localStorage.getItem('steevy_history') || '[]'
+    );
+
+    if (oldHistory.length > 0) {
+      conversations.push({
+        id: Date.now().toString(),
+        title: 'Ancienne conversation',
+        messages: oldHistory,
+        date: new Date().toISOString()
+      });
+    }
+
+    saveConversations(conversations);
+  }
+
+  let active = getActiveConversation();
+
+  if (!active) {
+    active = conversations[0] || createConversation();
+
+    localStorage.setItem(
+      'steevy_active_conversation',
+      active.id
+    );
+  }
+}
+
+function displayMessage(role, content) {
+  const messages = document.getElementById('messages');
+  const div = document.createElement('div');
+
+  div.className = 'message';
+  div.textContent = role + ' : ' + content;
+
+  messages.appendChild(div);
+}
+
+function saveMessage(role, content) {
+  const conversations = getConversations();
+  const activeId = localStorage.getItem('steevy_active_conversation');
+
+  const conversation = conversations.find(c => c.id === activeId);
+  if (!conversation) return;
+
+  conversation.messages.push({
+    role,
+    content,
+    date: new Date().toISOString()
+  });
+
+  if (role === 'Vous' && conversation.title === 'Nouvelle conversation') {
+    conversation.title = content.slice(0, 35);
+  }
+
+  saveConversations(conversations);
+}
+
+function loadHistory() {
+  prepareHistory();
+
+  const messages = document.getElementById('messages');
+  messages.innerHTML = '';
+
+  const conversation = getActiveConversation();
+
+  if (conversation) {
+    conversation.messages.forEach(item => {
+      displayMessage(item.role, item.content);
+    });
+  }
+}
+
+function newConversation() {
+  createConversation();
+
+  document.getElementById('messages').innerHTML = '';
+  document.getElementById('question').focus();
+}
+
+async function sendMessage() {
+  const input = document.getElementById('question');
+  const button = document.getElementById('send');
+  const value = input.value.trim();
+
+  if (!value) return;
+
+  displayMessage('Vous', value);
+  saveMessage('Vous', value);
+
+  input.value = '';
+  button.disabled = true;
+  button.textContent = 'Réflexion...';
+
+  try {
+    const response = await fetch('/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: value })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || 'Erreur du serveur');
+    }
+
+    displayMessage('STEEVY IA', data.answer);
+    saveMessage('STEEVY IA', data.answer);
+
+  } catch (error) {
+    displayMessage('Erreur', error.message);
+  } finally {
+    button.disabled = false;
+    button.textContent = 'Envoyer';
+  }
+}
+
+loadHistory();
+
+document.getElementById('question').addEventListener(
+  'keydown',
+  function(e) {
+    if (e.key === 'Enter') sendMessage();
+  }
+);
+
   const history = JSON.parse(
     localStorage.getItem('steevy_history') || '[]'
   );
