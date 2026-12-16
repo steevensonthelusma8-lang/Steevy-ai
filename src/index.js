@@ -122,8 +122,13 @@ document.getElementById('question').addEventListener('keydown',e=>{
 </body>
 </html>`;
 
-    return new Response(html, {
-      headers: { "Content-Type": "text/html;charset=UTF-8" }
-    });
-  }
-};
+    const answer =
+  result?.response ??
+  result?.choices?.[0]?.message?.content ??
+  result?.message?.content ??
+  result?.output ??
+  "";
+
+return Response.json({
+  answer: answer
+}, { headers: cors });
